@@ -291,7 +291,7 @@ export function fallbackParseIntent(
 
   // Match: "send [amount] [token] to [recipient]"
   const transferMatch = clean.match(
-    /(?:send|transfer|pay)\s+([0-9.]+|half|all|everything|max)\s*([a-zA-Z0-9]+)?\s+to\s+([a-zA-Z0-9_-]+)/i
+    /(?:send|transfer|pay)\s+([^\s]+)\s*([a-zA-Z0-9]+)?\s+to\s+([a-zA-Z0-9_-]+)/i
   );
 
   if (transferMatch) {
@@ -299,16 +299,27 @@ export function fallbackParseIntent(
     const rawToken = (transferMatch[2] || "SOL").toUpperCase();
     const rawTarget = transferMatch[3].trim();
 
-    let amount: number | "half" | "all" = 0.1;
+    let amount: number | "half" | "all" | null = null;
     if (rawAmount === "half") {
       amount = "half";
     } else if (rawAmount === "all" || rawAmount === "everything" || rawAmount === "max") {
       amount = "all";
-    } else {
-      const num = parseFloat(rawAmount);
-      if (!isNaN(num) && num > 0) {
+    } else if (/^\d+(?:\.\d+)?$/.test(rawAmount)) {
+      const num = Number(rawAmount);
+      if (Number.isFinite(num) && num > 0) {
         amount = num;
       }
+    }
+
+    if (amount === null) {
+      return {
+        action: "unknown",
+        token: rawToken,
+        amount: 0,
+        recipient: null,
+        recipientLabel: rawTarget,
+        clarification: `Please specify a positive numeric amount (e.g., "Send 0.1 ${rawToken} to ${rawTarget}") or "half"/"all".`,
+      };
     }
 
     // Resolve target in address book (case-insensitive)

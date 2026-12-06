@@ -23,7 +23,12 @@ const ExplainRequestBodySchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON request body" }, { status: 400 });
+    }
     const validated = ExplainRequestBodySchema.safeParse(body);
 
     if (!validated.success) {

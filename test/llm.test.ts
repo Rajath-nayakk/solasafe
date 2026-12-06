@@ -59,7 +59,6 @@ describe("LLM Provider & Utility Tests", () => {
       flags: [],
       hasDanger: false,
       hasWarning: false,
-      score: 100,
     };
 
     const res = await explainWithLLM({
@@ -105,7 +104,6 @@ describe("LLM Provider & Utility Tests", () => {
       ],
       hasDanger: true,
       hasWarning: false,
-      score: 10,
     };
 
     const res = fallbackExplain(action, simulation, riskAnalysis);
@@ -113,6 +111,20 @@ describe("LLM Provider & Utility Tests", () => {
     expect(res.provider).toBeNull();
     expect(res.explanation).toContain("detected high-risk flags");
     expect(res.verdict).toContain("High-risk transaction detected");
+  });
+
+  it("rejects zero or malformed amounts in fallback intent parser without defaulting to 0.1", () => {
+    const addressBook = {
+      Amit: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+    };
+
+    const zeroAmt = fallbackParseIntent("Send 0 SOL to Amit", addressBook);
+    expect(zeroAmt.action).toBe("unknown");
+    expect(zeroAmt.amount).toBe(0);
+
+    const malformedAmt = fallbackParseIntent("Send 1.2.3 SOL to Amit", addressBook);
+    expect(malformedAmt.action).toBe("unknown");
+    expect(malformedAmt.amount).toBe(0);
   });
 });
 
