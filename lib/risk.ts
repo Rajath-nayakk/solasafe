@@ -143,27 +143,29 @@ export function evaluateTransactionRisk({
   }
 
   // 3. Amount vs Sender Balance checks
-  if (action.token.toUpperCase() === "SOL" && senderBalanceSol > 0) {
-    const fraction = numAmount / senderBalanceSol;
+  if (action.token.toUpperCase() === "SOL") {
+    if (senderBalanceSol > 0) {
+      const fraction = numAmount / senderBalanceSol;
 
-    if (fraction >= 0.9) {
-      flags.push({
-        id: "CRITICAL_DRAIN_AMOUNT",
-        severity: "danger",
-        message: `High risk: Transfer amounts to ${(fraction * 100).toFixed(0)}% of your wallet's SOL balance.`,
-        detail: `Attempting to send ${numAmount} SOL out of ${senderBalanceSol.toFixed(4)} SOL.`,
-      });
-    } else if (fraction > 0.5) {
-      flags.push({
-        id: "LARGE_PERCENTAGE_AMOUNT",
-        severity: "warning",
-        message: `Large transfer: Amount is ${(fraction * 100).toFixed(0)}% of your total SOL balance.`,
-        detail: `Sending more than half your available SOL balance (${numAmount} SOL).`,
-      });
+      if (fraction >= 0.9) {
+        flags.push({
+          id: "CRITICAL_DRAIN_AMOUNT",
+          severity: "danger",
+          message: `High risk: Transfer amounts to ${(fraction * 100).toFixed(0)}% of your wallet's SOL balance.`,
+          detail: `Attempting to send ${numAmount} SOL out of ${senderBalanceSol.toFixed(4)} SOL.`,
+        });
+      } else if (fraction > 0.5) {
+        flags.push({
+          id: "LARGE_PERCENTAGE_AMOUNT",
+          severity: "warning",
+          message: `Large transfer: Amount is ${(fraction * 100).toFixed(0)}% of your total SOL balance.`,
+          detail: `Sending more than half your available SOL balance (${numAmount} SOL).`,
+        });
+      }
     }
 
     // 4. Rent / fees reserve check
-    const remainingBalance = senderBalanceSol - numAmount - (simulation?.fee || 0.000005);
+    const remainingBalance = senderBalanceSol - numAmount - (simulation?.fee ?? 0.000005);
     if (remainingBalance < MIN_RENT_RESERVE_SOL) {
       flags.push({
         id: "INSUFFICIENT_RENT_RESERVE",

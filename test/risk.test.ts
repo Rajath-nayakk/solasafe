@@ -455,5 +455,28 @@ describe("SolSafe Deterministic Risk Engine", () => {
     expect(result.overallRisk).toBe("Risky");
     expect(result.hasDanger).toBe(true);
   });
+
+  it("flags insufficient rent/balance even when sender SOL balance is zero", () => {
+    const action: ParsedAction = {
+      action: "transfer",
+      token: "SOL",
+      amount: 0.5,
+      recipient: mockAmit,
+      recipientLabel: "Amit",
+      clarification: null,
+    };
+
+    const result = evaluateTransactionRisk({
+      action,
+      simulation: successfulSimulation,
+      senderAddress: mockSender,
+      senderBalanceSol: 0,
+      contacts,
+      txHistory: [],
+    });
+
+    expect(result.flags.some((f) => f.id === "INSUFFICIENT_RENT_RESERVE")).toBe(true);
+    expect(result.overallRisk).toBe("Risky");
+  });
 });
 
